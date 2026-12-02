@@ -315,6 +315,23 @@ public class LocalMusicPlugin extends Plugin {
         return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
+    private String normalizeRecordingTitle(String value) {
+        String title = value == null ? "" : value.trim();
+        title = title.replaceAll("(?i)\\s*[\\(\\[（【]\\s*(live|现场|演唱会|acoustic|demo|remaster(ed)?|version)[^\\)\\]）】]*[\\)\\]）】]\\s*$", "");
+        return normalizeMusicText(title);
+    }
+
+    private String[] parseFilenameArtist(String fallbackName) {
+        String name = fallbackName == null ? "" : fallbackName;
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.substring(0, dot);
+        int separator = name.lastIndexOf('-');
+        if (separator <= 0 || separator >= name.length() - 1) return new String[]{name, ""};
+        String title = name.substring(0, separator).trim();
+        String artist = name.substring(separator + 1).trim();
+        return title.isEmpty() || artist.isEmpty() ? new String[]{name, ""} : new String[]{title, artist};
+    }
+
     private String artistCreditName(JSONArray credits) {
         if (credits == null) return "";
         StringBuilder result = new StringBuilder();
@@ -385,14 +402,15 @@ public class LocalMusicPlugin extends Plugin {
                     return;
                 }
 
-                String query = "recording:\"" + title.replace("\"", "") + "\" AND artist:\"" + artist.replace("\"", "") + "\"";
+                String searchTitle = title.replaceAll("(?i)\\s*\\((live|现场)\\)\\s*$", "").replaceAll("(?i)\\s*（(live|现场)）\\s*$", "").trim();
+                String query = "recording:\"" + searchTitle.replace("\"", "") + "\" AND artist:\"" + artist.replace("\"", "") + "\"";
                 String searchUrl = "https://musicbrainz.org/ws/2/recording/?query=" + URLEncoder.encode(query, "UTF-8") + "&fmt=json&limit=5";
                 String searchText = readHttpText(searchUrl, true);
                 if (searchText == null) throw new IllegalStateException("MusicBrainz search unavailable");
                 JSONObject searchJson = new JSONObject(searchText);
                 JSONArray recordings = searchJson.optJSONArray("recordings");
                 JSONObject chosen = null;
-                String normalizedTitle = normalizeMusicText(title);
+                String normalizedTitle = normalizeRecordingTitle(title);
                 String normalizedArtist = normalizeMusicText(artist);
                 long localDuration = 0L;
                 try { localDuration = Long.parseLong(durationRaw); } catch (Exception ignored) {}
@@ -400,7 +418,7 @@ public class LocalMusicPlugin extends Plugin {
                     for (int i = 0; i < recordings.length(); i++) {
                         JSONObject candidate = recordings.optJSONObject(i);
                         if (candidate == null || candidate.optInt("score", 0) < 95) continue;
-                        if (!normalizeMusicText(candidate.optString("title", "")).equals(normalizedTitle)) continue;
+                        if (!normalizeRecordingTitle(candidate.optString("title", "")).equals(normalizedTitle)) continue;
                         String candidateArtist = normalizeMusicText(artistCreditName(candidate.optJSONArray("artist-credit")));
                         if (candidateArtist.isEmpty() || (!candidateArtist.contains(normalizedArtist) && !normalizedArtist.contains(candidateArtist))) continue;
                         long candidateDuration = candidate.optLong("length", 0L);
@@ -692,8 +710,9 @@ public class LocalMusicPlugin extends Plugin {
     }
 
     private String[] readMetadata(Uri uri, String fallbackName, String fingerprint) {
-        String title = fallbackName.contains(".") ? fallbackName.substring(0, fallbackName.lastIndexOf('.')) : fallbackName;
-        String artist = "本地音乐";
+        String[] filenameMetadata = parseFilenameArtist(fallbackName);
+        String title = filenameMetadata[0];
+        String artist = filenameMetadata[1].isEmpty() ? "本地音乐" : filenameMetadata[1];
         String duration = "";
         String album = "", albumArtist = "", year = "", genre = "", trackNumber = "", discNumber = "", artworkPath = "";
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
