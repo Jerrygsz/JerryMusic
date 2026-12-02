@@ -78,20 +78,15 @@ function renderHomeDashboard(){
   set("home-listen-time",formatListeningTime(totalListenSeconds));
   set("home-unique-count",unique);
   const rankedAll=stats.filter(item=>item.track?.title).sort((a,b)=>(b.playCount||0)-(a.playCount||0)).slice(0,10).map(item=>({...item.track,source:"local"}));
-  const now=Date.now(),weekCounts={},monthCounts={};
-  for(const event of playHistory){if(!event?.key||!event.playedAt)continue;const age=now-event.playedAt;if(age<=7*86400000)weekCounts[event.key]=(weekCounts[event.key]||0)+1;if(age<=30*86400000)monthCounts[event.key]=(monthCounts[event.key]||0)+1}
-  const buildRank=counts=>Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([key])=>playStats[key]?.track).filter(Boolean).map(track=>({...track,source:"local"}));
-  const renderRank=(id,tracks,empty)=>{const root=$("#"+id);if(!root)return;if(tracks.length)renderTracks(tracks,id);else root.innerHTML='<div class="empty-note">'+empty+'</div>'};
-  renderRank("top-played-list",rankedAll,"开始播放本地音乐，这里会慢慢形成你的私人排行榜。");
-  renderRank("top-played-week-list",buildRank(weekCounts),"最近 7 天还没有足够的播放记录。");
-  renderRank("top-played-month-list",buildRank(monthCounts),"最近 30 天还没有足够的播放记录。");
+  const root=$("#top-played-list");
+  if(root){if(rankedAll.length)renderTracks(rankedAll,"top-played-list");else root.innerHTML='<div class="empty-note">开始播放本地音乐，这里会慢慢形成你的私人排行榜。</div>'}
 }
-function switchTab(tab){$$(".view").forEach(v=>v.classList.toggle("active",v.id===tab+"-view"));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="library")renderLibrary();if(tab==="home"){renderRecent();renderLocalHome();renderHomeDashboard()}}
+function switchTab(tab){$$(".view").forEach(v=>v.classList.toggle("active",v.id===tab+"-view"));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="library")renderLibrary();if(tab==="home"){renderHomeDashboard()}}
 $$(".nav-item").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 $$("[data-tab]").filter(b=>!b.classList.contains("nav-item")).forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 $("#search-focus").onclick=()=>{switchTab("search");$("#local-search-input").focus()};
 $("#local-home-more").onclick=()=>{switchTab("search");if(state.localFolder)searchLocal("");else chooseLocalFolder()};
-$("#local-home-more-alt").onclick=()=>$("#local-home-more").click();
+
 
 async function chooseLocalFolder(){
   if(!LocalMusic){toast("本地文件夹功能需要安装新版 APK");return}
