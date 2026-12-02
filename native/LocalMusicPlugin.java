@@ -366,8 +366,8 @@ public class LocalMusicPlugin extends Plugin {
                 long size = source == null ? 0L : source.length();
                 long modified = source == null ? 0L : source.lastModified();
                 String fingerprint = Integer.toHexString(rawUri.hashCode()) + "_" + size + "_" + modified;
-                String metadataKey = "meta_v2_" + fingerprint;
-                String attemptKey = "online_attempt_v1_" + fingerprint;
+                String metadataKey = "meta_v3_" + fingerprint;
+                String attemptKey = "online_attempt_v2_" + fingerprint;
                 android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                 String cached = prefs.getString(metadataKey, "{}");
                 JSONObject metadata = new JSONObject(cached);
@@ -384,7 +384,7 @@ public class LocalMusicPlugin extends Plugin {
                     call.resolve(already);
                     return;
                 }
-                String noMatchKey = "online_no_match_v1_" + fingerprint;
+                String noMatchKey = "online_no_match_v2_" + fingerprint;
                 long noMatchAt = prefs.getLong(noMatchKey, 0L);
                 if (noMatchAt > 0L && System.currentTimeMillis() - noMatchAt < 30L * 24L * 60L * 60L * 1000L) {
                     JSObject skipped = new JSObject();
@@ -550,7 +550,7 @@ public class LocalMusicPlugin extends Plugin {
         long size = file.length();
         long modified = file.lastModified();
         String fingerprint = Integer.toHexString(uri.hashCode()) + "_" + size + "_" + modified;
-        String key = "meta_v2_" + fingerprint;
+        String key = "meta_v3_" + fingerprint;
         android.content.SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cached = prefs.getString(key, null);
         if (cached != null) {
@@ -558,9 +558,16 @@ public class LocalMusicPlugin extends Plugin {
                 JSONObject json = new JSONObject(cached);
                 String artworkPath = json.optString("artworkPath", "");
                 if (!artworkPath.isEmpty() && !new File(artworkPath).isFile()) artworkPath = "";
+                String cachedTitle = json.optString("title", fallbackName);
+                String cachedArtist = json.optString("artist", "本地音乐");
+                String[] filenameMetadata = parseFilenameArtist(fallbackName);
+                if (("本地音乐".equals(cachedArtist) || cachedArtist.trim().isEmpty()) && !filenameMetadata[1].isEmpty()) {
+                    cachedTitle = filenameMetadata[0];
+                    cachedArtist = filenameMetadata[1];
+                }
                 return new String[]{
-                    json.optString("title", fallbackName),
-                    json.optString("artist", "本地音乐"),
+                    cachedTitle,
+                    cachedArtist,
                     json.optString("duration", ""),
                     json.optString("album", ""),
                     json.optString("albumArtist", ""),
