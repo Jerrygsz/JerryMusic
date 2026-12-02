@@ -328,3 +328,29 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 .track-cover{overflow:hidden}
 .track-cover img,.cover-mini img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .cover-mini{overflow:hidden;flex:none}
+
+
+/* Home dashboard: prioritize the library summary above the fold. */
+#home-view{padding-top:12px}
+#home-view .greeting{padding:3px 0 12px}
+#home-view .greeting h1{font-size:26px;margin:7px 0}
+#home-view .greeting>p:last-child{margin:5px 0 0;font-size:11px}
+#home-view .library-hero{min-height:170px;padding:18px 20px;margin:5px 0 12px;border-radius:20px}
+#home-view .hero-number{margin-top:14px}
+#home-view .hero-number strong{font-size:46px}
+#home-view .library-hero p{margin:7px 0 10px}
+#home-view .hero-art{width:145px;height:145px;right:10px;bottom:-40px;font-size:88px}
+#home-view .stats-grid{margin:10px 0 18px;gap:7px}
+#home-view .stat-card{padding:11px 9px 10px;border-radius:13px}
+#home-view .stat-card strong{margin:7px 0 2px;font-size:clamp(16px,4.5vw,21px)}
+#home-view .section-head{margin:22px 0 11px}
+.track-select{display:none}
+.track-list.selection-mode .track-select{display:grid}
+.track-list:not(.selection-mode) .bulk-toolbar{display:none}
+@media(max-width:390px){
+  #home-view{padding-left:16px;padding-right:16px}
+  #home-view .greeting h1{font-size:23px}
+  #home-view .library-hero{min-height:158px;padding:16px}
+  #home-view .hero-number strong{font-size:42px}
+  #home-view .stat-card span{font-size:8px}
+}
