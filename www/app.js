@@ -204,7 +204,7 @@ function renderTracks(items,target){
   if(!items.length){el.innerHTML='<div class="empty-note">这里暂时还没有内容</div>';return}
   const selected=state.selectionTarget===target?state.selectedIds:new Set();
   const allSelected=items.length>0&&items.every(t=>selected.has(String(t.id)));
-  const toolbar='<div class="bulk-toolbar"><button data-bulk="toggle">'+(state.selectionTarget===target?'退出多选':'多选')+'</button>'+(state.selectionTarget===target?'<button data-bulk="all">'+(allSelected?'取消全选':'全选')+'</button><button data-bulk="fav">批量收藏</button><button data-bulk="playlist">加入歌单</button><button data-bulk="remove">移出列表</button><span>已选 '+selected.size+'</span>':'')+'</div>';
+  const toolbar=state.selectionTarget===target?'<div class="bulk-toolbar"><button data-bulk="all">' +(allSelected?'取消全选':'全选')+'</button><button data-bulk="fav">批量收藏</button><button data-bulk="playlist">加入歌单</button><button data-bulk="remove">移出列表</button><button data-bulk="toggle">退出多选</button><span>已选 '+selected.size+'</span></div>':'';
   el.innerHTML=toolbar+items.map((t,i)=>'<div class="track '+(selected.has(String(t.id))?'is-selected':'')+'" data-row-index="'+i+'"><button class="track-select" data-action="select" data-index="'+i+'" aria-label="选择歌曲">'+(selected.has(String(t.id))?'✓':'')+'</button><div class="track-cover">'+(trackArtworkUrl(t)?'<img src="'+esc(trackArtworkUrl(t))+'" alt="" loading="lazy" decoding="async">':'♫')+'</div><div class="track-info"><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+(t.album?" · "+esc(t.album):"")+(t.year?" · "+esc(t.year):"")+(t.source==="local"?" · 本地":"")+'</small></div><div class="track-actions"><button data-action="play" data-index="'+i+'" title="播放">▶</button><button data-action="fav" data-index="'+i+'" title="收藏">'+(isFav(t)?"♥":"♡")+'</button><button data-action="add" data-index="'+i+'" title="加入歌单">＋</button></div></div>').join("");
   el.querySelectorAll("[data-bulk]").forEach(b=>b.onclick=()=>{
     const action=b.dataset.bulk;
@@ -233,6 +233,13 @@ function renderTracks(items,target){
     const i=+row.dataset.rowIndex;
     if(state.selectionTarget===target){const id=String(items[i].id);state.selectedIds.has(id)?state.selectedIds.delete(id):state.selectedIds.add(id);renderTracks(items,target)}
     else playFrom(items,i);
+  });
+  let pressTimer=null;
+  const cancelLongPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null}};
+  el.querySelectorAll(".track").forEach(row=>{
+    row.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button"))return;const i=+row.dataset.rowIndex;pressTimer=setTimeout(()=>{pressTimer=null;state.selectionTarget=target;state.selectedIds=new Set([String(items[i].id)]);hapticFeedback("success");renderTracks(items,target)},520)});
+    ["pointerup","pointerleave","pointercancel"].forEach(name=>row.addEventListener(name,cancelLongPress));
+    row.addEventListener("contextmenu",e=>{e.preventDefault();cancelLongPress();const i=+row.dataset.rowIndex;state.selectionTarget=target;state.selectedIds=new Set([String(items[i].id)]);renderTracks(items,target)});
   });
   el.querySelectorAll(".track-actions button,.track-select").forEach(b=>b.onclick=e=>{
     e.stopPropagation();const t=items[+b.dataset.index];
