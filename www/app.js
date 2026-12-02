@@ -196,6 +196,8 @@ $("#local-search-form").addEventListener("submit",e=>{e.preventDefault();searchL
 
 function renderTracks(items,target){
   const el=$("#"+target);
+  // A view may be removed while legacy callers still run during startup.
+  if(!el)return;
   if(!items.length){el.innerHTML='<div class="empty-note">这里暂时还没有内容</div>';return}
   const selected=state.selectionTarget===target?state.selectedIds:new Set();
   el.classList.toggle("selection-mode",state.selectionTarget===target);
@@ -429,7 +431,7 @@ $("#queue-btn").onclick=openQueue;$("#queue-close").onclick=closeQueue;$("#queue
 $("#queue-clear").onclick=()=>{state.queue=[];state.index=-1;state.current=null;audio.pause();audio.removeAttribute("src");$("#now-title").textContent="还没有播放歌曲";$("#now-artist").textContent="去发现页找点音乐";lyricsRequest++;renderLyrics(null);$("#lyrics-track").textContent="歌词";setLyricsStatus("等待播放");renderQueue();toast("播放队列已清空")};
 let touchStartY=0;$("#queue-drawer").addEventListener("touchstart",e=>{touchStartY=e.touches[0].clientY},{passive:true});
 $("#queue-drawer").addEventListener("touchend",e=>{const delta=e.changedTouches[0].clientY-touchStartY;if(delta>75)closeQueue()},{passive:true});
-function renderRecent(){renderTracks(state.recent.slice(0,20),"recent-list")}
+function renderRecent(){const root=$("#recent-list");if(!root)return;renderTracks(state.recent.slice(0,20),"recent-list")}
 function renderLocalHome(){const root=$("#local-home-list");if(!root)return;if(!state.homeLocalTracks.length){root.innerHTML='<div class="local-home-empty"><span>♫</span><div><strong>你的音乐库还没登场</strong><small>选择一次手机音乐文件夹，扫描后就能建立自己的音乐档案。</small></div><button id="local-home-action" type="button">导入音乐</button></div>';$("#local-home-action").onclick=()=>{switchTab("search");if(!state.localFolder)chooseLocalFolder();else searchLocal("")};return}renderTracks(state.homeLocalTracks.slice(0,6),"local-home-list")}
 function renderLibrary(){
   const root=$("#library-content");$$("[data-library]").forEach(b=>b.classList.toggle("selected",b.dataset.library===state.libraryTab));
