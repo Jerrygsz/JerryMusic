@@ -354,3 +354,43 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   #home-view .hero-number strong{font-size:42px}
   #home-view .stat-card span{font-size:8px}
 }
+
+
+/* Home one-screen layout: compact library summary and all-time Top 10. */
+#home-view{padding:8px 16px 174px}
+#home-view .greeting{padding:0 0 7px}
+#home-view .greeting .eyebrow{font-size:8px}
+#home-view .greeting h1{font-size:22px;line-height:1.1;margin:4px 0}
+#home-view .greeting .muted{font-size:9px;margin:3px 0}
+#home-view .library-hero{min-height:126px;padding:13px 16px;margin:4px 0 8px;border-radius:17px}
+#home-view .hero-number{margin-top:8px;gap:7px}
+#home-view .hero-number strong{font-size:39px;letter-spacing:-2px}
+#home-view .hero-number span{font-size:10px}
+#home-view .library-hero p{font-size:9px;margin:4px 0 7px}
+#home-view .hero-action{padding:7px 11px;font-size:9px}
+#home-view .hero-art{width:110px;height:110px;right:10px;bottom:-34px;font-size:68px}
+#home-view .stats-grid{margin:7px 0 11px;gap:6px}
+#home-view .stat-card{padding:8px 9px 7px;border-radius:11px}
+#home-view .stat-card span{font-size:8px}
+#home-view .stat-card strong{font-size:clamp(14px,4vw,19px);margin:5px 0 1px}
+#home-view .stat-card small{font-size:8px}
+#home-view .section-head{margin:9px 0 5px;align-items:center}
+#home-view .section-head h2{font-size:15px;margin:3px 0 0}
+#home-view .section-head .eyebrow{font-size:8px}
+#top-played-list{gap:0}
+#top-played-list .track{min-height:30px;padding:3px 3px;gap:8px;border-radius:7px}
+#top-played-list .track-cover{width:25px;height:25px;border-radius:6px;font-size:13px}
+#top-played-list .track-info strong{font-size:10px}
+#top-played-list .track-info small{font-size:8px;margin-top:1px}
+#top-played-list .track-actions button{font-size:14px;padding:3px 5px}
+#top-played-list .track-select{width:19px;height:19px}
+#top-played-list .empty-note{padding:10px 3px;font-size:10px}
+#top-played-list .bulk-toolbar{padding:5px 2px 7px}
+#top-played-list .bulk-toolbar button{font-size:9px;padding:6px 8px}
+@media(max-height:740px){
+ #home-view{padding-top:5px}
+ #home-view .greeting{display:none}
+ #home-view .library-hero{min-height:115px}
+ #top-played-list .track{min-height:27px;padding:2px}
+ #top-played-list .track-cover{width:23px;height:23px}
+}
