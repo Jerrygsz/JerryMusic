@@ -481,3 +481,34 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .controls button:active:not(:disabled){transform:none}
 }
+
+
+/* Stage 8: visible, quiet affordance for long-press multi-select. */
+.track{
+  position:relative;
+  overflow:hidden;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+.track:active:not(.press-pending){background:color-mix(in srgb,var(--panel) 72%,transparent)}
+.track.press-pending{
+  background:color-mix(in srgb,var(--lime) 7%,var(--panel));
+}
+.track.press-pending::after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:0;
+  height:2px;
+  width:100%;
+  background:var(--lime);
+  transform:scaleX(0);
+  transform-origin:left center;
+  animation:jm-longpress-progress 520ms linear forwards;
+  pointer-events:none;
+}
+@keyframes jm-longpress-progress{to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+  .track.press-pending::after{animation:none;transform:scaleX(1)}
+}
