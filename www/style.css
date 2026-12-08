@@ -462,3 +462,22 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   .app-shell{padding-bottom:150px}
   #home-view{padding-bottom:150px}
 }
+
+
+/* Stage 7: comfortable hit targets without adding visual clutter. */
+.controls button{
+  min-width:44px;
+  min-height:44px;
+  display:grid;
+  place-items:center;
+  touch-action:manipulation;
+}
+.controls .play-btn{min-width:44px;min-height:44px}
+.controls button:active:not(:disabled){
+  transform:scale(.94);
+  filter:brightness(1.16);
+}
+.controls button:disabled{cursor:wait}
+@media(prefers-reduced-motion:reduce){
+  .controls button:active:not(:disabled){transform:none}
+}
