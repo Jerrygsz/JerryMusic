@@ -560,3 +560,38 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   .player.is-changing-track .cover-mini img{animation:none}
   .cover-mini{transition:none}
 }
+
+
+/* Stage 9.1: make motion visible at mini-player size; animation starts on media "playing". */
+.player.is-audio-playing .cover-mini{
+  animation:jm-playing-breathe 2.6s ease-in-out infinite;
+  box-shadow:0 0 0 1px rgba(213,243,106,.28),0 0 14px rgba(213,243,106,.2);
+}
+.player.is-audio-playing .controls .play-btn{
+  box-shadow:0 0 0 3px rgba(213,243,106,.13),0 0 18px rgba(213,243,106,.24);
+}
+.player.is-changing-track .cover-mini{
+  animation:jm-track-cover-arrive 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+.player.is-changing-track .track-meta{
+  animation:jm-track-text-arrive 460ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes jm-playing-breathe{
+  0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(213,243,106,.2),0 0 8px rgba(213,243,106,.12)}
+  50%{transform:scale(1.065);box-shadow:0 0 0 2px rgba(213,243,106,.48),0 0 22px rgba(213,243,106,.3)}
+}
+@keyframes jm-track-cover-arrive{
+  0%{opacity:.25;transform:translateY(5px) scale(.9)}
+  70%{opacity:1;transform:translateY(-1px) scale(1.04)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes jm-track-text-arrive{
+  0%{opacity:0;transform:translateY(8px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .player.is-audio-playing .cover-mini,
+  .player.is-audio-playing .controls .play-btn,
+  .player.is-changing-track .cover-mini,
+  .player.is-changing-track .track-meta{animation:none!important}
+}
