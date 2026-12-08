@@ -233,11 +233,44 @@ function renderTracks(items,target){
     else playFrom(items,i);
   });
   let pressTimer=null;
-  const cancelLongPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null}};
+  let pressedRow=null;
+  const cancelLongPress=()=>{
+    if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null}
+    if(pressedRow){pressedRow.classList.remove("press-pending");pressedRow=null}
+  };
   el.querySelectorAll(".track").forEach(row=>{
-    row.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button"))return;const i=+row.dataset.rowIndex;pressTimer=setTimeout(()=>{pressTimer=null;state.selectionTarget=target;state.selectedIds=new Set([String(items[i].id)]);hapticFeedback("success");renderTracks(items,target)},520)});
-    ["pointerup","pointerleave","pointercancel"].forEach(name=>row.addEventListener(name,cancelLongPress));
-    row.addEventListener("contextmenu",e=>{e.preventDefault();cancelLongPress();const i=+row.dataset.rowIndex;state.selectionTarget=target;state.selectedIds=new Set([String(items[i].id)]);renderTracks(items,target)});
+    row.addEventListener("pointerdown",e=>{
+      if(e.button!==0||e.target.closest("button"))return;
+      cancelLongPress();
+      const i=+row.dataset.rowIndex;
+      pressedRow=row;
+      row.classList.add("press-pending");
+      pressTimer=setTimeout(()=>{
+        pressTimer=null;
+        row.classList.remove("press-pending");
+        pressedRow=null;
+        state.selectionTarget=target;
+        state.selectedIds=new Set([String(items[i].id)]);
+        hapticFeedback("success");
+        renderTracks(items,target);
+      },520);
+    });
+    ["pointerup","pointerleave","pointercancel","pointermove"].forEach(name=>row.addEventListener(name,e=>{
+      if(name==="pointermove"&&pressTimer!==null){
+        const dx=Math.abs(e.clientX-(row._pressX||e.clientX)),dy=Math.abs(e.clientY-(row._pressY||e.clientY));
+        if(dx<10&&dy<10)return;
+      }
+      cancelLongPress();
+    }));
+    row.addEventListener("pointerdown",e=>{row._pressX=e.clientX;row._pressY=e.clientY});
+    row.addEventListener("contextmenu",e=>{
+      e.preventDefault();cancelLongPress();
+      const i=+row.dataset.rowIndex;
+      state.selectionTarget=target;
+      state.selectedIds=new Set([String(items[i].id)]);
+      hapticFeedback("success");
+      renderTracks(items,target);
+    });
   });
   el.querySelectorAll(".track-actions button,.track-select").forEach(b=>b.onclick=e=>{
     e.stopPropagation();const t=items[+b.dataset.index];
