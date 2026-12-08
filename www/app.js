@@ -298,12 +298,14 @@ function isFav(t){return state.favorites.some(x=>x.id===t.id)}
 function toggleFav(t){state.favorites=isFav(t)?state.favorites.filter(x=>x.id!==t.id):[t,...state.favorites];save();renderLibrary();if(state.current?.id===t.id)$("#player-fav").textContent=isFav(t)?"♥":"♡";toast(isFav(t)?"已加入收藏":"已取消收藏")}
 function playFrom(items,i){state.queue=[...items];state.index=i;loadCurrent()}
 let trackChangeTimer=null;
+let trackChangePending=false;
 function animateTrackChange(){
   clearTimeout(trackChangeTimer);
   player.classList.remove("is-changing-track");
+  // Start the transition only once the new track is actually playing.
   void player.offsetWidth;
   player.classList.add("is-changing-track");
-  trackChangeTimer=setTimeout(()=>player.classList.remove("is-changing-track"),460);
+  trackChangeTimer=setTimeout(()=>player.classList.remove("is-changing-track"),520);
 }
 function setTrackLoading(loading){
   if(player)player.classList.toggle("is-loading",loading);
@@ -318,12 +320,14 @@ async function loadCurrent(){
   const t=state.queue[state.index];if(!t)return;if(t.source!=="local"||!t.uri){toast("这是旧版本的在线曲目记录；JerryMusic 现在只播放本地音乐");return;}
   if(typeof renderQueue==="function")renderQueue();
   const request=++playRequest;
+  trackChangePending=true;
+  player.classList.remove("is-changing-track");
   audio.pause();
   state.current=t;
   setTrackLoading(true);
   $("#current-time").textContent="0:00";$("#duration").textContent="0:00";seek.value=0;
   loadLyricsForCurrent(t);
-  $("#now-title").textContent=t.title;$("#now-artist").textContent=t.artist+(t.album?" · "+t.album:"")+(t.source==="local"?" · 本地音乐":"");renderPlayerArtwork(t);animateTrackChange();updateMediaSession(t);
+  $("#now-title").textContent=t.title;$("#now-artist").textContent=t.artist+(t.album?" · "+t.album:"")+(t.source==="local"?" · 本地音乐":"");renderPlayerArtwork(t);updateMediaSession(t);
   $("#player-fav").textContent=isFav(t)?"♥":"♡";
   state.recent=[t,...state.recent.filter(x=>x.id!==t.id)].slice(0,500);save();renderRecent();currentPlayRecorded=false;lastStatsTick=0;
   try{
@@ -354,6 +358,10 @@ function syncPlaybackButton(){
   if(player)player.classList.toggle("is-audio-playing",playing&&!loading);
 }
 audio.onplay=()=>{syncPlaybackButton();if(!currentPlayRecorded){currentPlayRecorded=true;recordTrackPlay(state.current)}lastStatsTick=audio.currentTime||0};
+audio.addEventListener("playing",()=>{
+  syncPlaybackButton();
+  if(trackChangePending){trackChangePending=false;animateTrackChange()}
+});
 audio.onpause=()=>{syncPlaybackButton();lastStatsTick=0;persistStats();lastStatsPersistAt=Date.now()};
 const seek=$("#seek");
 let isSeeking=false;
