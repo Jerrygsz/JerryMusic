@@ -273,8 +273,9 @@ function animateTrackChange(){
   trackChangeTimer=setTimeout(()=>player.classList.remove("is-changing-track"),460);
 }
 function setTrackLoading(loading){
-  player.classList.toggle("is-loading",loading);
+  if(player)player.classList.toggle("is-loading",loading);
   const button=$("#play-btn");
+  if(!button)return;
   button.classList.toggle("is-loading",loading);
   button.setAttribute("aria-busy",String(loading));
   button.disabled=loading;
@@ -299,8 +300,10 @@ async function loadCurrent(){
     const source=NativeCapacitor?.convertFileSrc?NativeCapacitor.convertFileSrc(prepared.path):prepared.path;
     if(request!==playRequest)return;
     audio.src=source;
-    setTrackLoading(false);
+    // Keep the loading state until playback actually starts; don't report success
+    // while the native bridge or audio element is still preparing the track.
     await audio.play();
+    if(request===playRequest)setTrackLoading(false);
   }catch(e){if(request===playRequest){setTrackLoading(false);toast("播放失败："+(e.message||"音源不可用"))}}
 }
 function next(){if(state.queue.length){state.index=(state.index+1)%state.queue.length;loadCurrent()}}
