@@ -595,3 +595,8 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   .player.is-changing-track .cover-mini,
   .player.is-changing-track .track-meta{animation:none!important}
 }
+
+
+/* Home fit: remove the oversized reserved tail below Top 10 on the one-screen dashboard. */
+.app-shell:has(#home-view.active){padding-bottom:0}
+#home-view{padding-bottom:8px}
