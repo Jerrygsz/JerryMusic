@@ -512,3 +512,51 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .track.press-pending::after{animation:none;transform:scaleX(1)}
 }
+
+
+/* Stage 9: restrained playback presence and soft track-change transition. */
+.cover-mini{
+  transform:translateZ(0);
+  transition:transform 220ms ease,box-shadow 220ms ease,opacity 180ms ease;
+}
+.player.is-audio-playing .cover-mini{
+  animation:jm-cover-breathe 3.8s ease-in-out infinite;
+  box-shadow:0 0 0 1px rgba(213,243,106,.14),0 0 18px rgba(213,243,106,.08);
+}
+.player.is-audio-playing .controls .play-btn{
+  box-shadow:0 0 0 3px rgba(213,243,106,.08),0 0 16px rgba(213,243,106,.12);
+}
+.player.is-changing-track .cover-mini{
+  animation:jm-cover-arrive 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+.player.is-changing-track .track-meta{
+  animation:jm-track-arrive 360ms ease both;
+}
+.player.is-changing-track .cover-mini img{
+  animation:jm-artwork-arrive 420ms ease both;
+}
+@keyframes jm-cover-breathe{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.035)}
+}
+@keyframes jm-cover-arrive{
+  0%{opacity:.55;transform:scale(.94)}
+  65%{opacity:1;transform:scale(1.025)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes jm-track-arrive{
+  0%{opacity:.55;transform:translateY(4px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+@keyframes jm-artwork-arrive{
+  from{opacity:.35}
+  to{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .player.is-audio-playing .cover-mini,
+  .player.is-audio-playing .controls .play-btn,
+  .player.is-changing-track .cover-mini,
+  .player.is-changing-track .track-meta,
+  .player.is-changing-track .cover-mini img{animation:none}
+  .cover-mini{transition:none}
+}
