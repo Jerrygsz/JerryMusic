@@ -394,3 +394,71 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
  #top-played-list .track{min-height:27px;padding:2px}
  #top-played-list .track-cover{width:23px;height:23px}
 }
+
+
+/* Stage 6: editorial home hierarchy + genuinely compact mini-player. */
+@media(min-width:0px){
+  .topbar{height:64px;padding-inline:18px}
+  .brand-mark{width:34px;height:34px;border-radius:11px;font-size:21px}
+  .app-shell{padding-bottom:158px}
+  #home-view{padding:7px 16px 158px}
+  #home-view .greeting{padding:0 0 6px}
+  #home-view .greeting .eyebrow{font-size:7px;letter-spacing:1.6px}
+  #home-view .greeting h1{font-size:20px;line-height:1.12;margin:4px 0}
+  #home-view .greeting .muted{display:none}
+  #home-view .library-hero{min-height:88px;padding:10px 14px;margin:4px 0 7px;border-radius:14px}
+  #home-view .hero-top .eyebrow{font-size:7px;letter-spacing:1.3px}
+  #home-view .live-dot{font-size:7px;letter-spacing:1px}
+  #home-view .hero-number{margin-top:5px;gap:7px}
+  #home-view .hero-number strong{font-size:34px;letter-spacing:-1.5px}
+  #home-view .hero-number span{font-size:10px}
+  #home-view .library-hero p,#home-view .hero-art{display:none}
+  #home-view .hero-action{position:absolute;right:12px;bottom:12px;padding:7px 10px;font-size:9px}
+  #home-view .stats-grid{display:flex;align-items:center;gap:0;margin:7px 0 10px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent}
+  #home-view .stat-card{flex:1;display:grid;grid-template-rows:auto auto;align-content:center;gap:3px;padding:0 9px;border:0;border-radius:0;background:transparent}
+  #home-view .stat-card+.stat-card{border-left:1px solid var(--line)}
+  #home-view .stat-card span{font-size:8px;white-space:nowrap}
+  #home-view .stat-card strong{font-size:clamp(14px,4vw,18px);line-height:1.15;margin:0;color:var(--text)}
+  #home-view .stat-card small{display:none}
+  #home-view .section-head{margin:8px 0 4px}
+  #home-view .section-head h2{font-size:15px}
+  #top-played-list .track{min-height:31px;padding:2px 3px;gap:8px}
+  #top-played-list .track-cover{width:25px;height:25px;border-radius:6px;font-size:12px}
+  #top-played-list .track-info strong{font-size:10px}
+  #top-played-list .track-info small{font-size:8px;margin-top:1px}
+  #top-played-list .track-actions{display:none}
+  #top-played-list .track-select{width:18px;height:18px}
+  #top-played-list .track-list.selection-mode .track-actions{display:none}
+  .player:not(.expanded){
+    top:calc(100dvh - 158px);
+    bottom:auto;
+    height:95px;
+    padding:8px 14px 6px;
+    border-radius:15px 15px 0 0;
+    display:grid;
+    grid-template-rows:minmax(0,1fr) 7px;
+    gap:3px;
+    overflow:hidden;
+  }
+  .player:not(.expanded) .player-meta{min-height:0;gap:9px;padding-right:84px}
+  .player:not(.expanded) .cover-mini{width:34px;height:34px;border-radius:8px;font-size:18px}
+  .player:not(.expanded) .track-meta strong{font-size:11px}
+  .player:not(.expanded) .track-meta small{font-size:9px;margin-top:2px}
+  .player:not(.expanded) .heart-btn{display:none}
+  .player:not(.expanded) .progress-wrap{grid-row:2;margin:0;gap:6px;font-size:8px}
+  .player:not(.expanded) .progress-wrap input{height:2px}
+  .player:not(.expanded) .controls{position:absolute;right:13px;top:17px;display:flex;gap:12px;margin:0}
+  .player:not(.expanded) .controls button{display:none}
+  .player:not(.expanded) .controls #play-btn,
+  .player:not(.expanded) .controls #lyrics-btn{display:grid;place-items:center}
+  .player:not(.expanded) .controls .play-btn{width:34px;height:34px;font-size:12px}
+  .player:not(.expanded) .controls #lyrics-btn{font-size:11px;padding:7px 2px}
+}
+@media(max-height:740px){
+  #home-view .greeting{display:none}
+  #home-view .library-hero{min-height:82px}
+  #top-played-list .track{min-height:28px}
+  .player:not(.expanded){top:calc(100dvh - 150px);height:87px}
+  .app-shell{padding-bottom:150px}
+  #home-view{padding-bottom:150px}
+}
