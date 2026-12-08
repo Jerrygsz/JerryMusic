@@ -491,9 +491,9 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   user-select:none;
   -webkit-touch-callout:none;
 }
-.track:active:not(.press-pending){background:color-mix(in srgb,var(--panel) 72%,transparent)}
+.track:active:not(.press-pending){background:rgba(255,255,255,.035)}
 .track.press-pending{
-  background:color-mix(in srgb,var(--lime) 7%,var(--panel));
+  background:rgba(213,243,106,.07);
 }
 .track.press-pending::after{
   content:"";
