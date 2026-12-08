@@ -344,11 +344,14 @@ function prev(){if(audio.currentTime>3){audio.currentTime=0;return}if(state.queu
 $("#play-btn").onclick=()=>{if(!state.current){toast("先去发现页选择一首歌");return}if(audio.paused)audio.play().catch(()=>toast("无法播放此音源"));else audio.pause()};
 $("#next-btn").onclick=next;$("#prev-btn").onclick=prev;audio.onended=()=>{persistStats();next()};
 function syncPlaybackButton(){
-  const button=$("#play-btn"),loading=button.classList.contains("is-loading"),playing=!audio.paused;
+  const button=$("#play-btn");
+  if(!button)return;
+  const loading=button.classList.contains("is-loading"),playing=!audio.paused;
   button.textContent=loading?"…":playing?"Ⅱ":"▶";
   button.setAttribute("aria-label",loading?"正在加载歌曲":playing?"暂停":"播放");
   button.setAttribute("aria-pressed",String(playing));
   button.classList.toggle("is-playing",playing&&!loading);
+  if(player)player.classList.toggle("is-audio-playing",playing&&!loading);
 }
 audio.onplay=()=>{syncPlaybackButton();if(!currentPlayRecorded){currentPlayRecorded=true;recordTrackPlay(state.current)}lastStatsTick=audio.currentTime||0};
 audio.onpause=()=>{syncPlaybackButton();lastStatsTick=0;persistStats();lastStatsPersistAt=Date.now()};
