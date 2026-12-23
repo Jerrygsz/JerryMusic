@@ -69,16 +69,19 @@ const launchTheme = `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.
         <item name="android:windowLightStatusBar">false</item>
     </style>`;
 
-if (/<style name="AppTheme\.NoActionBarLaunch"[^>]*>[\\s\\S]*?<\\/style>/.test(styles)) {
-  styles = styles.replace(/<style name="AppTheme\.NoActionBarLaunch"[^>]*>[\\s\\S]*?<\\/style>/, launchTheme);
-} else {
-  styles = styles.replace(/<\\/resources>\\s*$/, launchTheme + "\\n</resources>");
-}
+// Strip splash-only attributes accidentally added to the normal app theme by the earlier script.
+styles = styles.split("\n").filter(line =>
+  !line.includes("windowSplashScreen") && !line.includes("postSplashScreenTheme")
+).join("\n");
 
-// Remove any splash-only attributes mistakenly injected into the regular app theme
-// by earlier versions of this script.
-styles = styles.replace(/\\s*<item name="(?:android:)?windowSplashScreen[^"]*">[\\s\\S]*?<\\/item>/g, "");
-styles = styles.replace(/\\s*<item name="postSplashScreenTheme">[\\s\\S]*?<\\/item>/g, "");
+const launchStyleStart = styles.indexOf('<style name="AppTheme.NoActionBarLaunch"');
+if (launchStyleStart >= 0) {
+  const launchStyleEnd = styles.indexOf("</style>", launchStyleStart);
+  if (launchStyleEnd < 0) throw new Error("AppTheme.NoActionBarLaunch style is not closed");
+  styles = styles.slice(0, launchStyleStart) + launchTheme + styles.slice(launchStyleEnd + "</style>".length);
+} else {
+  styles = styles.replace("</resources>", launchTheme + "\n</resources>");
+}
 fs.writeFileSync(stylesPath, styles, "utf8");
 
 console.log("Applied JerryMusic dark/lime launcher icon and native splash screen.");
