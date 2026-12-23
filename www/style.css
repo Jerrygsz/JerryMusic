@@ -514,58 +514,18 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 }
 
 
-/* Stage 9: restrained playback presence and soft track-change transition. */
+/* Audio-reactive artwork: values are driven by live frequency analysis in app.js. */
 .cover-mini{
-  transform:translateZ(0);
-  transition:transform 220ms ease,box-shadow 220ms ease,opacity 180ms ease;
-}
-.player.is-audio-playing .cover-mini{
-  animation:jm-cover-breathe 3.8s ease-in-out infinite;
-  box-shadow:0 0 0 1px rgba(213,243,106,.14),0 0 18px rgba(213,243,106,.08);
-}
-.player.is-audio-playing .controls .play-btn{
-  box-shadow:0 0 0 3px rgba(213,243,106,.08),0 0 16px rgba(213,243,106,.12);
-}
-.player.is-changing-track .cover-mini{
-  animation:jm-cover-arrive 420ms cubic-bezier(.2,.75,.25,1) both;
-}
-.player.is-changing-track .track-meta{
-  animation:jm-track-arrive 360ms ease both;
-}
-.player.is-changing-track .cover-mini img{
-  animation:jm-artwork-arrive 420ms ease both;
-}
-@keyframes jm-cover-breathe{
-  0%,100%{transform:scale(1)}
-  50%{transform:scale(1.035)}
-}
-@keyframes jm-cover-arrive{
-  0%{opacity:.55;transform:scale(.94)}
-  65%{opacity:1;transform:scale(1.025)}
-  100%{opacity:1;transform:scale(1)}
-}
-@keyframes jm-track-arrive{
-  0%{opacity:.55;transform:translateY(4px)}
-  100%{opacity:1;transform:translateY(0)}
-}
-@keyframes jm-artwork-arrive{
-  from{opacity:.35}
-  to{opacity:1}
-}
-@media(prefers-reduced-motion:reduce){
-  .player.is-audio-playing .cover-mini,
-  .player.is-audio-playing .controls .play-btn,
-  .player.is-changing-track .cover-mini,
-  .player.is-changing-track .track-meta,
-  .player.is-changing-track .cover-mini img{animation:none}
-  .cover-mini{transition:none}
-}
-
-
-/* Stage 9.1: make motion visible at mini-player size; animation starts on media "playing". */
-.player.is-audio-playing .cover-mini{
-  animation:jm-playing-breathe 2.6s ease-in-out infinite;
-  box-shadow:0 0 0 1px rgba(213,243,106,.28),0 0 14px rgba(213,243,106,.2);
+  --cover-react-scale:1;
+  --cover-react-ring:0px;
+  --cover-react-blur:0px;
+  --cover-react-alpha:0;
+  transform:translateZ(0) scale(var(--cover-react-scale));
+  transform-origin:center;
+  transition:transform 55ms linear,box-shadow 75ms linear,opacity 180ms ease;
+  box-shadow:0 0 0 var(--cover-react-ring) rgba(213,243,106,.34),
+             0 0 var(--cover-react-blur) rgba(213,243,106,var(--cover-react-alpha));
+  will-change:transform,box-shadow;
 }
 .player.is-audio-playing .controls .play-btn{
   box-shadow:0 0 0 3px rgba(213,243,106,.13),0 0 18px rgba(213,243,106,.24);
@@ -575,10 +535,6 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 }
 .player.is-changing-track .track-meta{
   animation:jm-track-text-arrive 460ms cubic-bezier(.2,.75,.25,1) both;
-}
-@keyframes jm-playing-breathe{
-  0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(213,243,106,.2),0 0 8px rgba(213,243,106,.12)}
-  50%{transform:scale(1.065);box-shadow:0 0 0 2px rgba(213,243,106,.48),0 0 22px rgba(213,243,106,.3)}
 }
 @keyframes jm-track-cover-arrive{
   0%{opacity:.25;transform:translateY(5px) scale(.9)}
@@ -594,8 +550,8 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   .player.is-audio-playing .controls .play-btn,
   .player.is-changing-track .cover-mini,
   .player.is-changing-track .track-meta{animation:none!important}
+  .cover-mini{transition:none!important;will-change:auto}
 }
-
 
 /* Home fit: remove the oversized reserved tail below Top 10 on the one-screen dashboard. */
 .app-shell:has(#home-view.active){padding-bottom:0}
