@@ -123,6 +123,26 @@ const state={
   localFolder:null,selectionTarget:null,selectedIds:new Set(),activePlaylistId:null,homeLocalTracks:readStoredArray("jm_local_tracks")
 };
 let playRequest=0;
+const MANUAL_SKIP_POSITIONS_KEY="jm_manual_skip_positions_v1";
+let manualSkipPositions=readStoredObject(MANUAL_SKIP_POSITIONS_KEY);
+function manualSkipTrackKey(track){return String(track?.id||track?.uri||track?.fileName||track?.title||"")}
+function persistManualSkipPositions(){
+  try{localStorage.setItem(MANUAL_SKIP_POSITIONS_KEY,JSON.stringify(manualSkipPositions))}
+  catch(error){console.warn("[JerryMusic] Could not persist manual skip positions:",error)}
+}
+function rememberManualSkipPosition(){
+  if(!state.current)return;
+  const key=manualSkipTrackKey(state.current);
+  const position=Number(audio.currentTime)||0;
+  const duration=Number(audio.duration);
+  if(position>.5&&(!Number.isFinite(duration)||duration<=0||position<duration-1)){
+    manualSkipPositions[key]=position;
+    persistManualSkipPositions();
+  }else if(Object.prototype.hasOwnProperty.call(manualSkipPositions,key)){
+    delete manualSkipPositions[key];
+    persistManualSkipPositions();
+  }
+}
 const save=()=>{localStorage.setItem("jm_favorites",JSON.stringify(state.favorites));localStorage.setItem("jm_playlists",JSON.stringify(state.playlists));localStorage.setItem("jm_recent",JSON.stringify(state.recent))};
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function trackArtworkUrl(track){
@@ -405,7 +425,7 @@ function setTrackLoading(loading){
   button.disabled=loading;
   syncPlaybackButton();
 }
-async function loadCurrent(){
+async function loadCurrent({restorePosition=false}={}){
   const t=state.queue[state.index];if(!t)return;if(t.source!=="local"||!t.uri){toast("这是旧版本的在线曲目记录；JerryMusic 现在只播放本地音乐");return;}
   if(typeof renderQueue==="function")renderQueue();
   const request=++playRequest;
@@ -428,16 +448,34 @@ async function loadCurrent(){
     if(request!==playRequest)return;
     audio.crossOrigin="anonymous";
     audio.src=source;
+    if(restorePosition){
+      const remembered=Number(manualSkipPositions[manualSkipTrackKey(t)]);
+      if(Number.isFinite(remembered)&&remembered>.5){
+        const restore=()=>{
+          if(request!==playRequest)return;
+          const duration=Number(audio.duration);
+          audio.currentTime=Number.isFinite(duration)&&duration>0?Math.min(remembered,Math.max(0,duration-.25)):remembered;
+        };
+        if(audio.readyState>=1)restore();
+        else audio.addEventListener("loadedmetadata",restore,{once:true});
+      }
+    }
     // Keep the loading state until playback actually starts; don't report success
     // while the native bridge or audio element is still preparing the track.
     await audio.play();
     if(request===playRequest)setTrackLoading(false);
   }catch(e){if(request===playRequest){setTrackLoading(false);toast("播放失败："+(e.message||"音源不可用"))}}
 }
-function next(){if(state.queue.length){state.index=(state.index+1)%state.queue.length;loadCurrent()}}
-function prev(){if(audio.currentTime>3){audio.currentTime=0;return}if(state.queue.length){state.index=(state.index-1+state.queue.length)%state.queue.length;loadCurrent()}}
+function next(manual=true){if(!state.queue.length)return;if(manual)rememberManualSkipPosition();state.index=(state.index+1)%state.queue.length;loadCurrent({restorePosition:manual})}
+function prev(manual=true,forceTrack=false){
+  if(!state.queue.length)return;
+  if(!forceTrack&&audio.currentTime>3){audio.currentTime=0;return}
+  if(manual)rememberManualSkipPosition();
+  state.index=(state.index-1+state.queue.length)%state.queue.length;
+  loadCurrent({restorePosition:manual});
+}
 $("#play-btn").onclick=()=>{if(!state.current){toast("先去发现页选择一首歌");return}if(audio.paused)audio.play().catch(()=>toast("无法播放此音源"));else audio.pause()};
-$("#next-btn").onclick=next;$("#prev-btn").onclick=prev;audio.onended=()=>{persistStats();next()};
+$("#next-btn").onclick=next;$("#prev-btn").onclick=prev;audio.onended=()=>{persistStats();const finishedKey=state.current?manualSkipTrackKey(state.current):"";if(finishedKey&&Object.prototype.hasOwnProperty.call(manualSkipPositions,finishedKey)){delete manualSkipPositions[finishedKey];persistManualSkipPositions()}next(false)};
 function syncPlaybackButton(){
   const button=$("#play-btn");
   if(!button)return;
@@ -640,8 +678,9 @@ player.addEventListener("touchstart",e=>{
   const expanded=player.classList.contains("expanded");
   const target=e.target;
   const interactive=target.closest("button,input,select,a,[role='button']");
+  const progressTop=$("#player .progress-wrap").getBoundingClientRect().top;
   const zone=expanded
-    ? (target.closest(".player-meta")?"meta":target.closest(".expanded-lyrics")?"lyrics":null)
+    ? (!interactive&&touch.clientY<progressTop?"expanded-skip":null)
     : (!interactive&&target.closest("#player")?"mini":null);
   playerGesture=zone?{y:touch.clientY,x:touch.clientX,zone,expanded}:null;
 },{passive:true});
@@ -651,11 +690,19 @@ player.addEventListener("touchend",e=>{
   const touch=e.changedTouches[0];
   const deltaY=touch.clientY-start.y;
   const deltaX=touch.clientX-start.x;
+  if(Math.abs(deltaX)>58&&Math.abs(deltaX)>Math.abs(deltaY)*1.25){
+    if(start.zone==="mini"||start.zone==="expanded-skip"){
+      if(deltaX<0)next();
+      else prev(true,true);
+      hapticFeedback("light");
+    }
+    return;
+  }
   if(Math.abs(deltaY)<65||Math.abs(deltaY)<Math.abs(deltaX)*1.2)return;
   if(start.expanded){
     /* Only a downward swipe that starts in the left metadata column collapses. */
-    if(start.zone==="meta"&&deltaY>80)collapsePlayer();
-    /* The lyrics column is reserved for native vertical scrolling. */
+    if(start.zone==="expanded-skip"&&start.y<player.getBoundingClientRect().height*.55&&deltaY>80&&touch.clientX<player.getBoundingClientRect().width*.48)collapsePlayer();
+    /* Vertical lyric scrolling remains native; the progress slider is excluded. */
     return;
   }
   /* Keep the existing swipe-up-to-expand gesture on the compact player. */
