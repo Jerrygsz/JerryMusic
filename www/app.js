@@ -1,14 +1,16 @@
 import { LyricsEngine, parseLrc } from "./lyrics.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const audio=$("#audio");
-/* Real-time cover response: stronger musical contrast, transient-led and track-specific. */
-let coverAudioContext=null,coverAnalyser=null,coverFrequencyData=null,coverMediaSource=null,coverRaf=0;
-let coverLastLow=0,coverEnergy=0,coverBeat=0,coverSway=0,coverSwayDirection=1;
+/* Music-aware cover response: transient detection + separate musical envelopes. */
+let coverAudioContext=null,coverAnalyser=null,coverFrequencyData=null,coverPreviousSpectrum=null,coverMediaSource=null,coverRaf=0;
+let coverBassEnvelope=0,coverMusicEnvelope=0,coverBeatPulse=0,coverFluxFloor=0,coverSway=0,coverSwayDirection=1,coverLastFrame=0,coverLastOnset=0;
 const coverMotionQuery=window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const clampCover=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
+const coverSmooth=(current,target,dt,attack,release)=>current+(target-current)*(1-Math.exp(-dt/(target>current?attack:release)));
 function resetCoverReaction(){
   cancelAnimationFrame(coverRaf);coverRaf=0;
-  coverEnergy=0;coverBeat=0;coverLastLow=0;coverSway=0;coverSwayDirection=1;
+  coverBassEnvelope=0;coverMusicEnvelope=0;coverBeatPulse=0;coverFluxFloor=0;coverSway=0;coverSwayDirection=1;coverLastFrame=0;coverLastOnset=0;
+  if(coverPreviousSpectrum)coverPreviousSpectrum.fill(0);
   const cover=$(".cover-mini");
   if(cover){
     cover.style.setProperty("--cover-react-scale","1");
@@ -26,9 +28,10 @@ function initCoverAnalyser(){
   try{
     coverAudioContext=new AudioContextClass();
     coverAnalyser=coverAudioContext.createAnalyser();
-    coverAnalyser.fftSize=4096;
-    coverAnalyser.smoothingTimeConstant=.48;
+    coverAnalyser.fftSize=2048;
+    coverAnalyser.smoothingTimeConstant=.12;
     coverFrequencyData=new Uint8Array(coverAnalyser.frequencyBinCount);
+    coverPreviousSpectrum=new Float32Array(coverAnalyser.frequencyBinCount);
     coverMediaSource=coverAudioContext.createMediaElementSource(audio);
     coverMediaSource.connect(coverAnalyser);
     coverAnalyser.connect(coverAudioContext.destination);
@@ -40,37 +43,49 @@ function initCoverAnalyser(){
     return false;
   }
 }
-function updateCoverReaction(){
+function updateCoverReaction(timestamp){
   coverRaf=0;
   if(audio.paused||audio.ended||!coverAnalyser)return;
   coverAnalyser.getByteFrequencyData(coverFrequencyData);
-  const nyquist=coverAudioContext.sampleRate/2;
-  const band=(low,high)=>{
-    const from=Math.max(1,Math.floor(low/nyquist*coverFrequencyData.length));
-    const to=Math.min(coverFrequencyData.length-1,Math.ceil(high/nyquist*coverFrequencyData.length));
-    let sum=0,count=0,peak=0;
-    for(let i=from;i<=to;i++){const value=coverFrequencyData[i]/255;sum+=value;peak=Math.max(peak,value);count++}
-    return count?{avg:sum/count,peak}: {avg:0,peak:0};
-  };
-  const bass=band(35,150),body=band(150,1200),presence=band(1200,6500);
-  const low=bass.avg;
-  const attack=Math.max(0,low-coverLastLow);
-  coverLastLow=low;
-  const rawEnergy=bass.avg*.52+body.avg*.32+presence.avg*.16;
-  const perceptualEnergy=Math.sqrt(rawEnergy);
-  coverEnergy+=(perceptualEnergy-coverEnergy)*(perceptualEnergy>coverEnergy?.42:.12);
-  coverBeat=Math.max(clampCover(attack*8.5),coverBeat*.84);
-  const dynamic=clampCover(coverEnergy*1.65);
-  const beatImpact=clampCover(coverBeat*1.35);
-  if(attack>.035&&Math.abs(coverSway)<.06){coverSway=coverSwayDirection*Math.min(1,.22+attack*7);coverSwayDirection*=-1}else coverSway*=.91;
-  if(Math.abs(coverSway)<.008)coverSway=0;
-  const spectralMotion=clampCover((body.avg*.65+presence.avg*.35)*2.1);
-  const scale=1+dynamic*.035+beatImpact*.075;
-  const ring=dynamic*1.8+beatImpact*3.4;
-  const blur=5+dynamic*14+beatImpact*22;
-  const alpha=.12+dynamic*.18+beatImpact*.32;
-  const rotation=coverSway*1.55;
-  const brightness=1+dynamic*.12+beatImpact*.18;
+  const dt=coverLastFrame?clampCover((timestamp-coverLastFrame)/1000,.008,.05):1/60;
+  coverLastFrame=timestamp;
+  const hzPerBin=coverAudioContext.sampleRate/coverAnalyser.fftSize;
+  let bassSum=0,bassCount=0,bodySum=0,bodyCount=0,airSum=0,airCount=0,fluxBass=0,fluxMid=0,fluxCount=0;
+  for(let i=1;i<coverFrequencyData.length;i++){
+    const hz=i*hzPerBin,value=coverFrequencyData[i]/255,previous=coverPreviousSpectrum[i];
+    const rise=Math.max(0,value-previous);
+    if(hz>=35&&hz<160){bassSum+=value;bassCount++;fluxBass+=rise*1.8;fluxCount++}
+    else if(hz>=160&&hz<1800){bodySum+=value;bodyCount++;fluxMid+=rise}
+    else if(hz>=1800&&hz<7000){airSum+=value;airCount++}
+    coverPreviousSpectrum[i]=value;
+  }
+  const bass=bassCount?bassSum/bassCount:0;
+  const body=bodyCount?bodySum/bodyCount:0;
+  const air=airCount?airSum/airCount:0;
+  const flux=(fluxBass+fluxMid*.55)/Math.max(1,fluxCount);
+  coverFluxFloor=coverSmooth(coverFluxFloor,flux,dt,.9,1.8);
+  const onsetStrength=Math.max(0,flux-coverFluxFloor*1.35-.0018);
+  const bassTarget=clampCover(Math.sqrt(bass)*1.55);
+  const musicTarget=clampCover(Math.sqrt(bass*.42+body*.38+air*.20)*1.42);
+  coverBassEnvelope=coverSmooth(coverBassEnvelope,bassTarget,dt,.055,.34);
+  coverMusicEnvelope=coverSmooth(coverMusicEnvelope,musicTarget,dt,.22,.72);
+  if(onsetStrength>.0065&&timestamp-coverLastOnset>165){
+    coverBeatPulse=Math.max(coverBeatPulse,clampCover(onsetStrength*24,.12,.9));
+    coverLastOnset=timestamp;
+    coverSway=coverSwayDirection*Math.min(.8,.18+onsetStrength*12);
+    coverSwayDirection*=-1;
+  }
+  coverBeatPulse*=Math.exp(-dt/.19);
+  coverSway*=Math.exp(-dt/.16);
+  if(Math.abs(coverSway)<.003)coverSway=0;
+  const beat=clampCover(coverBeatPulse);
+  const bodyMotion=clampCover(coverMusicEnvelope);
+  const scale=1+bodyMotion*.018+beat*.038;
+  const ring=bodyMotion*1.0+beat*2.6;
+  const blur=3+bodyMotion*7+beat*17;
+  const alpha=.07+bodyMotion*.10+beat*.25;
+  const brightness=1+bodyMotion*.055+beat*.10;
+  const rotation=coverSway*1.35;
   const cover=$(".cover-mini");
   if(cover&&!coverMotionQuery?.matches){
     cover.style.setProperty("--cover-react-scale",scale.toFixed(4));
@@ -86,6 +101,7 @@ function startCoverReaction(){
   if(coverMotionQuery?.matches||!initCoverAnalyser())return;
   if(coverAudioContext?.state==="suspended")coverAudioContext.resume().catch(()=>{});
   cancelAnimationFrame(coverRaf);
+  coverLastFrame=0;
   coverRaf=requestAnimationFrame(updateCoverReaction);
 }
 function stopCoverReaction(){resetCoverReaction()}
