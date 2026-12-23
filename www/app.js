@@ -123,6 +123,7 @@ const state={
   localFolder:null,selectionTarget:null,selectedIds:new Set(),activePlaylistId:null,homeLocalTracks:readStoredArray("jm_local_tracks")
 };
 let playRequest=0;
+const readStoredObject=key=>{try{const value=JSON.parse(localStorage.getItem(key)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}};
 const MANUAL_SKIP_POSITIONS_KEY="jm_manual_skip_positions_v1";
 let manualSkipPositions=readStoredObject(MANUAL_SKIP_POSITIONS_KEY);
 function manualSkipTrackKey(track){return String(track?.id||track?.uri||track?.fileName||track?.title||"")}
@@ -171,7 +172,6 @@ document.addEventListener("click",event=>{
   hapticFeedback("light");
 },{passive:true});
 const fmt=n=>{if(!Number.isFinite(n))return"0:00";return Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0")};
-const readStoredObject=key=>{try{const value=JSON.parse(localStorage.getItem(key)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return{}}};
 const PLAY_STATS_KEY="jm_play_stats_v1",PLAY_HISTORY_KEY="jm_play_history_v1",LISTEN_TOTAL_KEY="jm_listen_seconds_v1";
 let playStats=readStoredObject(PLAY_STATS_KEY),playHistory=readStoredArray(PLAY_HISTORY_KEY),totalListenSeconds=Number(localStorage.getItem(LISTEN_TOTAL_KEY)||0)||0;
 let currentPlayRecorded=false,lastStatsTick=0,lastStatsPersistAt=0;
