@@ -1,15 +1,23 @@
 import { LyricsEngine, parseLrc } from "./lyrics.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const audio=$("#audio");
-/* Real-time cover response: analyse the playing track, not a fixed CSS timer. */
+/* Real-time cover response: stronger musical contrast, transient-led and track-specific. */
 let coverAudioContext=null,coverAnalyser=null,coverFrequencyData=null,coverMediaSource=null,coverRaf=0;
-let coverLastLow=0,coverEnergy=0,coverBeat=0;
+let coverLastLow=0,coverEnergy=0,coverBeat=0,coverMotion=0;
 const coverMotionQuery=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const clampCover=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 function resetCoverReaction(){
   cancelAnimationFrame(coverRaf);coverRaf=0;
-  coverEnergy=0;coverBeat=0;coverLastLow=0;
+  coverEnergy=0;coverBeat=0;coverLastLow=0;coverMotion=0;
   const cover=$(".cover-mini");
-  if(cover){cover.style.setProperty("--cover-react-scale","1");cover.style.setProperty("--cover-react-ring","0px");cover.style.setProperty("--cover-react-blur","0px");cover.style.setProperty("--cover-react-alpha","0");}
+  if(cover){
+    cover.style.setProperty("--cover-react-scale","1");
+    cover.style.setProperty("--cover-react-ring","0px");
+    cover.style.setProperty("--cover-react-blur","0px");
+    cover.style.setProperty("--cover-react-alpha","0");
+    cover.style.setProperty("--cover-react-rotate","0deg");
+    cover.style.setProperty("--cover-react-brightness","1");
+  }
 }
 function initCoverAnalyser(){
   if(coverAnalyser)return true;
@@ -18,8 +26,8 @@ function initCoverAnalyser(){
   try{
     coverAudioContext=new AudioContextClass();
     coverAnalyser=coverAudioContext.createAnalyser();
-    coverAnalyser.fftSize=2048;
-    coverAnalyser.smoothingTimeConstant=.72;
+    coverAnalyser.fftSize=4096;
+    coverAnalyser.smoothingTimeConstant=.48;
     coverFrequencyData=new Uint8Array(coverAnalyser.frequencyBinCount);
     coverMediaSource=coverAudioContext.createMediaElementSource(audio);
     coverMediaSource.connect(coverAnalyser);
@@ -40,25 +48,35 @@ function updateCoverReaction(){
   const band=(low,high)=>{
     const from=Math.max(1,Math.floor(low/nyquist*coverFrequencyData.length));
     const to=Math.min(coverFrequencyData.length-1,Math.ceil(high/nyquist*coverFrequencyData.length));
-    let sum=0,count=0;
-    for(let i=from;i<=to;i++){sum+=coverFrequencyData[i];count++}
-    return count?sum/count/255:0;
+    let sum=0,count=0,peak=0;
+    for(let i=from;i<=to;i++){const value=coverFrequencyData[i]/255;sum+=value;peak=Math.max(peak,value);count++}
+    return count?{avg:sum/count,peak}: {avg:0,peak:0};
   };
-  const low=band(35,160),mid=band(160,1800),high=band(1800,8500);
-  const energy=low*.56+mid*.31+high*.13;
+  const bass=band(35,150),body=band(150,1200),presence=band(1200,6500);
+  const low=bass.avg;
   const attack=Math.max(0,low-coverLastLow);
   coverLastLow=low;
-  coverEnergy+=(energy-coverEnergy)*(energy>coverEnergy?.34:.085);
-  coverBeat=Math.max(attack,coverBeat*.78);
-  const dynamic=Math.min(1,coverEnergy*1.35+coverBeat*2.2);
-  const beatImpact=Math.min(1,coverBeat*3.2);
-  const scale=1+dynamic*.012+beatImpact*.027;
+  const rawEnergy=bass.avg*.52+body.avg*.32+presence.avg*.16;
+  const perceptualEnergy=Math.sqrt(rawEnergy);
+  coverEnergy+=(perceptualEnergy-coverEnergy)*(perceptualEnergy>coverEnergy?.42:.12);
+  coverBeat=Math.max(clampCover(attack*8.5),coverBeat*.84);
+  const dynamic=clampCover(coverEnergy*1.65);
+  const beatImpact=clampCover(coverBeat*1.35);
+  const spectralMotion=clampCover((body.avg*.65+presence.avg*.35)*2.1);
+  const scale=1+dynamic*.035+beatImpact*.075;
+  const ring=dynamic*1.8+beatImpact*3.4;
+  const blur=5+dynamic*14+beatImpact*22;
+  const alpha=.12+dynamic*.18+beatImpact*.32;
+  const rotation=(spectralMotion-.35)*2.4+(body.avg-presence.avg)*3;
+  const brightness=1+dynamic*.12+beatImpact*.18;
   const cover=$(".cover-mini");
   if(cover&&!coverMotionQuery?.matches){
     cover.style.setProperty("--cover-react-scale",scale.toFixed(4));
-    cover.style.setProperty("--cover-react-ring",(dynamic*.45+beatImpact*1.15).toFixed(2)+"px");
-    cover.style.setProperty("--cover-react-blur",(4+dynamic*7+beatImpact*13).toFixed(1)+"px");
-    cover.style.setProperty("--cover-react-alpha",(0.08+dynamic*.10+beatImpact*.22).toFixed(3));
+    cover.style.setProperty("--cover-react-ring",ring.toFixed(2)+"px");
+    cover.style.setProperty("--cover-react-blur",blur.toFixed(1)+"px");
+    cover.style.setProperty("--cover-react-alpha",alpha.toFixed(3));
+    cover.style.setProperty("--cover-react-rotate",rotation.toFixed(2)+"deg");
+    cover.style.setProperty("--cover-react-brightness",brightness.toFixed(3));
   }
   coverRaf=requestAnimationFrame(updateCoverReaction);
 }
