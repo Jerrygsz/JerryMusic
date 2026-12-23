@@ -405,6 +405,7 @@ async function loadCurrent(){
     if(request!==playRequest)return;
     const source=NativeCapacitor?.convertFileSrc?NativeCapacitor.convertFileSrc(prepared.path):prepared.path;
     if(request!==playRequest)return;
+    audio.crossOrigin="anonymous";
     audio.src=source;
     // Keep the loading state until playback actually starts; don't report success
     // while the native bridge or audio element is still preparing the track.
@@ -428,10 +429,12 @@ function syncPlaybackButton(){
 }
 audio.onplay=()=>{syncPlaybackButton();if(!currentPlayRecorded){currentPlayRecorded=true;recordTrackPlay(state.current)}lastStatsTick=audio.currentTime||0};
 audio.addEventListener("playing",()=>{
+  startCoverReaction();
   syncPlaybackButton();
   if(trackChangePending){trackChangePending=false;animateTrackChange()}
 });
-audio.onpause=()=>{syncPlaybackButton();lastStatsTick=0;persistStats();lastStatsPersistAt=Date.now()};
+audio.onpause=()=>{stopCoverReaction();syncPlaybackButton();lastStatsTick=0;persistStats();lastStatsPersistAt=Date.now()};
+audio.addEventListener("ended",stopCoverReaction);
 const seek=$("#seek");
 let isSeeking=false;
 function updateSeekLabel(){
