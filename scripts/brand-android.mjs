@@ -48,24 +48,37 @@ const valuesDir = path.join(res, "values");
 fs.mkdirSync(valuesDir, { recursive: true });
 const stylesPath = path.join(valuesDir, "styles.xml");
 let styles = fs.existsSync(stylesPath) ? fs.readFileSync(stylesPath, "utf8") : `<?xml version="1.0" encoding="utf-8"?>
-<resources><style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar"></style></resources>`;
-if (!styles.includes("windowSplashScreenBackground")) {
-  const splashItems = `
-        <item name="android:windowSplashScreenBackground">#101114</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/jm_splash_icon</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#101114</item>
-        <item name="android:windowSplashScreenAnimationDuration">420</item>
+<resources>
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+</resources>`;
+
+// Capacitor 7 launches MainActivity with AppTheme.NoActionBarLaunch,
+// NOT AppTheme.NoActionBar. The latter is only the post-splash app theme.
+const launchTheme = `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#101114</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/jm_splash_icon</item>
+        <item name="windowSplashScreenIconBackgroundColor">#101114</item>
+        <item name="windowSplashScreenAnimationDuration">420</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:windowBackground">@drawable/jm_launch_background</item>
         <item name="android:statusBarColor">#101114</item>
         <item name="android:navigationBarColor">#101114</item>
-        <item name="android:windowLightStatusBar">false</item>`;
-  let patched = false;
-  styles = styles.replace(/(<style name="AppTheme(?:\.NoActionBar)?"[^>]*>)([\s\S]*?)(<\/style>)/g, (all, open, body, close) => {
-    if (patched) return all;
-    patched = true;
-    return open + body + splashItems + close;
-  });
-  if (!patched) throw new Error("Could not find AppTheme style to configure branded launch screen");
-  fs.writeFileSync(stylesPath, styles, "utf8");
+        <item name="android:windowLightStatusBar">false</item>
+    </style>`;
+
+if (/<style name="AppTheme\.NoActionBarLaunch"[^>]*>[\\s\\S]*?<\\/style>/.test(styles)) {
+  styles = styles.replace(/<style name="AppTheme\.NoActionBarLaunch"[^>]*>[\\s\\S]*?<\\/style>/, launchTheme);
+} else {
+  styles = styles.replace(/<\\/resources>\\s*$/, launchTheme + "\\n</resources>");
 }
+
+// Remove any splash-only attributes mistakenly injected into the regular app theme
+// by earlier versions of this script.
+styles = styles.replace(/\\s*<item name="(?:android:)?windowSplashScreen[^"]*">[\\s\\S]*?<\\/item>/g, "");
+styles = styles.replace(/\\s*<item name="postSplashScreenTheme">[\\s\\S]*?<\\/item>/g, "");
+fs.writeFileSync(stylesPath, styles, "utf8");
+
 console.log("Applied JerryMusic dark/lime launcher icon and native splash screen.");
