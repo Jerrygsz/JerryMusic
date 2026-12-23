@@ -561,6 +561,11 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
 #home-view{padding-bottom:8px}
 
 
+/* Horizontal player swipes: let the app own left/right gestures while preserving vertical lyric scrolling. */
+.player:not(.expanded) .player-meta{touch-action:pan-y}
+.player.expanded .player-meta{touch-action:none}
+.player.expanded .expanded-lyrics{touch-action:pan-y}
+
 /* Refined transport controls: conventional skip glyphs in the signature lime. */
 .controls #prev-btn,.controls #next-btn{color:var(--lime);font-size:23px;font-weight:500;line-height:1;padding:8px 5px;opacity:.92}
 .controls #prev-btn:active,.controls #next-btn:active{opacity:1}
