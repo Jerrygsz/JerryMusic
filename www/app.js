@@ -1,6 +1,75 @@
 import { LyricsEngine, parseLrc } from "./lyrics.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const audio=$("#audio");
+/* Real-time cover response: analyse the playing track, not a fixed CSS timer. */
+let coverAudioContext=null,coverAnalyser=null,coverFrequencyData=null,coverMediaSource=null,coverRaf=0;
+let coverLastLow=0,coverEnergy=0,coverBeat=0;
+const coverMotionQuery=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+function resetCoverReaction(){
+  cancelAnimationFrame(coverRaf);coverRaf=0;
+  coverEnergy=0;coverBeat=0;coverLastLow=0;
+  const cover=$(".cover-mini");
+  if(cover){cover.style.setProperty("--cover-react-scale","1");cover.style.setProperty("--cover-react-ring","0px");cover.style.setProperty("--cover-react-blur","0px");cover.style.setProperty("--cover-react-alpha","0");}
+}
+function initCoverAnalyser(){
+  if(coverAnalyser)return true;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  try{
+    coverAudioContext=new AudioContextClass();
+    coverAnalyser=coverAudioContext.createAnalyser();
+    coverAnalyser.fftSize=2048;
+    coverAnalyser.smoothingTimeConstant=.72;
+    coverFrequencyData=new Uint8Array(coverAnalyser.frequencyBinCount);
+    coverMediaSource=coverAudioContext.createMediaElementSource(audio);
+    coverMediaSource.connect(coverAnalyser);
+    coverAnalyser.connect(coverAudioContext.destination);
+    return true;
+  }catch(error){
+    console.warn("[JerryMusic] Audio-reactive cover unavailable:",error);
+    try{coverMediaSource?.connect(coverAudioContext?.destination)}catch{}
+    coverAnalyser=null;
+    return false;
+  }
+}
+function updateCoverReaction(){
+  coverRaf=0;
+  if(audio.paused||audio.ended||!coverAnalyser)return;
+  coverAnalyser.getByteFrequencyData(coverFrequencyData);
+  const nyquist=coverAudioContext.sampleRate/2;
+  const band=(low,high)=>{
+    const from=Math.max(1,Math.floor(low/nyquist*coverFrequencyData.length));
+    const to=Math.min(coverFrequencyData.length-1,Math.ceil(high/nyquist*coverFrequencyData.length));
+    let sum=0,count=0;
+    for(let i=from;i<=to;i++){sum+=coverFrequencyData[i];count++}
+    return count?sum/count/255:0;
+  };
+  const low=band(35,160),mid=band(160,1800),high=band(1800,8500);
+  const energy=low*.56+mid*.31+high*.13;
+  const attack=Math.max(0,low-coverLastLow);
+  coverLastLow=low;
+  coverEnergy+=(energy-coverEnergy)*(energy>coverEnergy?.34:.085);
+  coverBeat=Math.max(attack,coverBeat*.78);
+  const dynamic=Math.min(1,coverEnergy*1.35+coverBeat*2.2);
+  const beatImpact=Math.min(1,coverBeat*3.2);
+  const scale=1+dynamic*.012+beatImpact*.027;
+  const cover=$(".cover-mini");
+  if(cover&&!coverMotionQuery?.matches){
+    cover.style.setProperty("--cover-react-scale",scale.toFixed(4));
+    cover.style.setProperty("--cover-react-ring",(dynamic*.45+beatImpact*1.15).toFixed(2)+"px");
+    cover.style.setProperty("--cover-react-blur",(4+dynamic*7+beatImpact*13).toFixed(1)+"px");
+    cover.style.setProperty("--cover-react-alpha",(0.08+dynamic*.10+beatImpact*.22).toFixed(3));
+  }
+  coverRaf=requestAnimationFrame(updateCoverReaction);
+}
+function startCoverReaction(){
+  if(coverMotionQuery?.matches||!initCoverAnalyser())return;
+  if(coverAudioContext?.state==="suspended")coverAudioContext.resume().catch(()=>{});
+  cancelAnimationFrame(coverRaf);
+  coverRaf=requestAnimationFrame(updateCoverReaction);
+}
+function stopCoverReaction(){resetCoverReaction()}
+coverMotionQuery?.addEventListener?.("change",event=>{if(event.matches)resetCoverReaction();else if(!audio.paused)startCoverReaction()});
 const LocalMusic=window.JerryLocalMusic||null;
 const NativeCapacitor=window.JerryCapacitor||window.Capacitor||null;
 const lyricsEngine=new LyricsEngine();
