@@ -30,7 +30,7 @@ const splashIcon = `<?xml version="1.0" encoding="utf-8"?>
 
 const launchBackground = `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="#101114"/>
+    <item><shape android:shape="rectangle"><solid android:color="#101114"/></shape></item>
     <item android:gravity="center" android:width="132dp" android:height="132dp" android:drawable="@drawable/jm_splash_icon"/>
 </layer-list>`;
 
