@@ -520,9 +520,12 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   --cover-react-ring:0px;
   --cover-react-blur:0px;
   --cover-react-alpha:0;
-  transform:translateZ(0) scale(var(--cover-react-scale));
+  --cover-react-rotate:0deg;
+  --cover-react-brightness:1;
+  transform:translateZ(0) rotate(var(--cover-react-rotate)) scale(var(--cover-react-scale));
+  filter:brightness(var(--cover-react-brightness));
   transform-origin:center;
-  transition:transform 55ms linear,box-shadow 75ms linear,opacity 180ms ease;
+  transition:transform 45ms linear,box-shadow 55ms linear,filter 65ms linear,opacity 180ms ease;
   box-shadow:0 0 0 var(--cover-react-ring) rgba(213,243,106,.34),
              0 0 var(--cover-react-blur) rgba(213,243,106,var(--cover-react-alpha));
   will-change:transform,box-shadow;
