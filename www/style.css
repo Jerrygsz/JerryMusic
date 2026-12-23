@@ -540,9 +540,9 @@ button:focus-visible,.track:focus-visible,.queue-track:focus-visible{
   animation:jm-track-text-arrive 460ms cubic-bezier(.2,.75,.25,1) both;
 }
 @keyframes jm-track-cover-arrive{
-  0%{opacity:.25;transform:translateY(5px) scale(.9)}
-  70%{opacity:1;transform:translateY(-1px) scale(1.04)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
+  0%{opacity:.35}
+  70%{opacity:1}
+  100%{opacity:1}
 }
 @keyframes jm-track-text-arrive{
   0%{opacity:0;transform:translateY(8px)}
