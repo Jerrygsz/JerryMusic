@@ -58,6 +58,9 @@ jobs:
       - name: Register native local music plugin
         run: node scripts/patch-android.mjs
 
+      - name: Apply JerryMusic app icon and launch screen
+        run: node scripts/brand-android.mjs
+
       - name: Build debug APK
         working-directory: android
         run: |
