@@ -3,12 +3,12 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const audio=$("#audio");
 /* Real-time cover response: stronger musical contrast, transient-led and track-specific. */
 let coverAudioContext=null,coverAnalyser=null,coverFrequencyData=null,coverMediaSource=null,coverRaf=0;
-let coverLastLow=0,coverEnergy=0,coverBeat=0,coverMotion=0;
+let coverLastLow=0,coverEnergy=0,coverBeat=0,coverSway=0,coverSwayDirection=1;
 const coverMotionQuery=window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const clampCover=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 function resetCoverReaction(){
   cancelAnimationFrame(coverRaf);coverRaf=0;
-  coverEnergy=0;coverBeat=0;coverLastLow=0;coverMotion=0;
+  coverEnergy=0;coverBeat=0;coverLastLow=0;coverSway=0;coverSwayDirection=1;
   const cover=$(".cover-mini");
   if(cover){
     cover.style.setProperty("--cover-react-scale","1");
@@ -62,12 +62,14 @@ function updateCoverReaction(){
   coverBeat=Math.max(clampCover(attack*8.5),coverBeat*.84);
   const dynamic=clampCover(coverEnergy*1.65);
   const beatImpact=clampCover(coverBeat*1.35);
+  if(attack>.035){coverSway=coverSwayDirection*Math.min(1,.22+attack*7);coverSwayDirection*=-1}else coverSway*=.91;
+  if(Math.abs(coverSway)<.008)coverSway=0;
   const spectralMotion=clampCover((body.avg*.65+presence.avg*.35)*2.1);
   const scale=1+dynamic*.035+beatImpact*.075;
   const ring=dynamic*1.8+beatImpact*3.4;
   const blur=5+dynamic*14+beatImpact*22;
   const alpha=.12+dynamic*.18+beatImpact*.32;
-  const rotation=(spectralMotion-.35)*2.4+(body.avg-presence.avg)*3;
+  const rotation=coverSway*1.55;
   const brightness=1+dynamic*.12+beatImpact*.18;
   const cover=$(".cover-mini");
   if(cover&&!coverMotionQuery?.matches){
@@ -409,6 +411,7 @@ async function loadCurrent(){
   const request=++playRequest;
   trackChangePending=true;
   player.classList.remove("is-changing-track");
+  resetCoverReaction();
   audio.pause();
   state.current=t;
   setTrackLoading(true);
