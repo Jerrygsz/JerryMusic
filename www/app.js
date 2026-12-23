@@ -668,8 +668,9 @@ function transitionPlayer(expanded){
 function expandPlayer(){closeLyrics();closeQueue();transitionPlayer(true)}
 function collapsePlayer(){transitionPlayer(false)}
 /* Taps open the mini player; expanded-player gestures are zone-specific. */
+let suppressPlayerClickUntil=0;
 player.addEventListener("click",e=>{
-  if(player.classList.contains("expanded")||e.target.closest("button,input,select,a"))return;
+  if(Date.now()<suppressPlayerClickUntil||player.classList.contains("expanded")||e.target.closest("button,input,select,a"))return;
   expandPlayer();
 });
 let playerGesture=null;
@@ -692,6 +693,7 @@ player.addEventListener("touchend",e=>{
   const deltaX=touch.clientX-start.x;
   if(Math.abs(deltaX)>58&&Math.abs(deltaX)>Math.abs(deltaY)*1.25){
     if(start.zone==="mini"||start.zone==="expanded-skip"){
+      suppressPlayerClickUntil=Date.now()+500;
       if(deltaX<0)next();
       else prev(true,true);
       hapticFeedback("light");
