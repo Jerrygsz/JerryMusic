@@ -62,7 +62,7 @@ function updateCoverReaction(){
   coverBeat=Math.max(clampCover(attack*8.5),coverBeat*.84);
   const dynamic=clampCover(coverEnergy*1.65);
   const beatImpact=clampCover(coverBeat*1.35);
-  if(attack>.035){coverSway=coverSwayDirection*Math.min(1,.22+attack*7);coverSwayDirection*=-1}else coverSway*=.91;
+  if(attack>.035&&Math.abs(coverSway)<.06){coverSway=coverSwayDirection*Math.min(1,.22+attack*7);coverSwayDirection*=-1}else coverSway*=.91;
   if(Math.abs(coverSway)<.008)coverSway=0;
   const spectralMotion=clampCover((body.avg*.65+presence.avg*.35)*2.1);
   const scale=1+dynamic*.035+beatImpact*.075;
